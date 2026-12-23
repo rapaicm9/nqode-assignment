@@ -212,6 +212,64 @@ claims.csv  documents/  policy.md  results.csv
 
 ---
 
+## Protecting the pipeline from regressions
+
+Not implemented here, for time. This is what I would put in place, and why it splits into two
+very different problems.
+
+The AI/code split means a change can break the results in two unrelated ways, and each needs its
+own kind of check. **The rule engine is deterministic** — a pure function with no I/O, no clock
+and no network — so a regression in it is an exact, reproducible fact. **The model is not**, so
+a regression there is a statistical claim about accuracy, and testing it the same way would
+produce a suite that fails at random.
+
+### The rule engine: exact tests, no API
+
+`PolicyEngine.Decide` takes facts and returns a decision. That makes it trivially testable
+without a network or a key: one test per step of the precedence ladder, plus the boundaries
+where the interesting bugs live — 200.00 approved and 200.01 to review, a meal at exactly 30, a
+client meal at 80 with and without a named client, the per-night division, a credit note, a
+duplicate, line items that fail to reconcile with the claimed total. These run in milliseconds,
+cost nothing, and would catch any change to the policy logic outright.
+
+I would also assert that `policy.md` still states the numbers `PolicyOptions` enforces. The prose
+is the narrative source of truth and the options are its machine-readable projection; a test that
+greps the document for 30, 80, 120 and 200 stops the two drifting apart silently.
+
+### The model: a golden set and a recorded-response cache
+
+A labelled golden set of claims — the expected category, amount and decision for each, chosen to
+cover the traps rather than the easy cases. The output of the current run makes a reasonable
+starting baseline, with the two known misses corrected to what they should be.
+
+The important piece is **caching the model's responses to disk**, keyed by the model id, a hash
+of the system instruction and a hash of the document text. With a cache, the golden-set tests
+replay offline: they are free, instant, deterministic, and runnable in CI without a key. The
+cache is also what makes the diff meaningful — when the prompt changes, its key changes, so the
+new responses are fetched once and the old ones remain available to compare against.
+
+Then, on every prompt or model change:
+
+1. Re-run the golden set, fetching only the claims whose cache key changed.
+2. **Diff the full `results.csv` against the committed baseline**, row by row. Any decision that
+   moved must be explained before it is accepted.
+3. Report accuracy against the labels, and fail on a drop rather than on any change at all —
+   some changes are improvements, and the diff is there so a person can tell which.
+
+A run manifest alongside the output — model id, the SHA-256 of `policy.md` that the pipeline
+already logs, and a hash of the system instruction — lets a diff be attributed to the right
+cause: prompt, model, or policy wording. Without it, a changed row is just a mystery.
+
+### What I would watch most closely
+
+The mechanical rules barely move: duplicates, credit notes, amount matching and the limits
+either work or they do not, and the engine tests pin them down. The fragile results are the
+judgement calls — business purpose, personal expenses, alcohol, whether a taxi was for business.
+Claims 10, 11, 29 and 33 are the ones a prompt change would most likely flip, so a golden set
+that did not weight those heavily would be measuring the easy half of the problem.
+
+---
+
 ## What I would improve with more time
 
 I would add a full Electron app for starters and then later possibly even an in house AI model
