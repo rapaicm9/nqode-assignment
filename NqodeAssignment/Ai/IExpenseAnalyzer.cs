@@ -18,9 +18,15 @@ public interface IExpenseAnalyzer
 /// Either the extracted facts or a reason they could not be produced. Analyzers report
 /// failure rather than throwing, so one bad claim cannot end the run.
 /// </summary>
-public sealed record AnalysisResult(ExtractedFacts? Facts, string? Error)
+/// <param name="CanRetry">
+/// True only when asking again could plausibly help, which means the model answered but the
+/// answer was unusable. An HTTP error is not retried here: transient statuses were already
+/// retried by the resilience handler, and a hard status such as 404 will never succeed.
+/// </param>
+public sealed record AnalysisResult(ExtractedFacts? Facts, string? Error, bool CanRetry = false)
 {
     public static AnalysisResult Success(ExtractedFacts facts) => new(facts, Error: null);
 
-    public static AnalysisResult Failure(string error) => new(Facts: null, error);
+    public static AnalysisResult Failure(string error, bool canRetry = false) =>
+        new(Facts: null, error, canRetry);
 }

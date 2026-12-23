@@ -19,6 +19,7 @@ public sealed class Pipeline(
     IOptions<PipelineOptions> pipelineOptions,
     ClaimsReader claimsReader,
     PdfTextExtractor pdfTextExtractor,
+    PolicyDocument policy,
     PolicyEngine policyEngine,
     IExpenseAnalyzer analyzer,
     ILogger<Pipeline> logger)
@@ -30,15 +31,13 @@ public sealed class Pipeline(
     {
         var claimsPath = PathResolver.ResolveExisting(paths.Claims, "claims file");
         var documentsPath = PathResolver.ResolveExisting(paths.Documents, "documents directory");
-        var policyPath = PathResolver.ResolveExisting(paths.Policy, "policy file");
         var resultsPath = PathResolver.ResolveOutput(paths.Results);
 
-        var policy = PolicyDocument.Load(policyPath);
         var claims = claimsReader.Read(claimsPath);
 
         logger.LogInformation("Claims   : {Count} from {Path}", claims.Count, claimsPath);
         logger.LogInformation("Documents: {Path}", documentsPath);
-        logger.LogInformation("Policy   : {Path} (sha256 {Hash})", policyPath, policy.ShortHash);
+        logger.LogInformation("Policy   : {Path} (sha256 {Hash})", policy.Path, policy.ShortHash);
         logger.LogInformation("Analyzer : {Analyzer}", analyzer.Name);
         logger.LogInformation("Results  : {Path}", resultsPath);
 

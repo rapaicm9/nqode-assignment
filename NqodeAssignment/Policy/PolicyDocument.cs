@@ -10,11 +10,15 @@ namespace NqodeAssignment.Policy;
 /// </summary>
 public sealed class PolicyDocument
 {
-    private PolicyDocument(string text, string shortHash)
+    private PolicyDocument(string path, string text, string shortHash)
     {
+        Path = path;
         Text = text;
         ShortHash = shortHash;
     }
+
+    /// <summary>Where the policy was loaded from, for the startup log.</summary>
+    public string Path { get; }
 
     /// <summary>The full markdown, passed verbatim to the model as its system instruction.</summary>
     public string Text { get; }
@@ -31,6 +35,6 @@ public sealed class PolicyDocument
         }
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-        return new PolicyDocument(text, hash[..8].ToLowerInvariant());
+        return new PolicyDocument(path, text, hash[..8].ToLowerInvariant());
     }
 }
