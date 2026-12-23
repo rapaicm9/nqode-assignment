@@ -109,11 +109,28 @@ public static class GeminiPrompt
          - transport_type: public for bus, train, tram, metro and transit passes; taxi for taxis
            and ride-hailing; other for other travel; none when the document is not transport.
          - is_personal: true when the document is plainly a private purchase rather than a work
-           expense.
+           expense. Recreational goods are personal whatever the claim calls them: video games,
+           game controllers, consoles, toys, and the like.
          - has_business_purpose: true only when a clear work reason is evident from the document
            or the claim description. A vague description such as "expenses" or "misc", with a
            document that itemises nothing, is not a business purpose. Put the reason in
            business_purpose, or null when there is none.
+
+         CROSS-CHECK THE CLAIM AGAINST THE DOCUMENT
+
+         The claim description is the employee's own account of the expense, and it is not
+         evidence. Before reporting a business purpose, check that the document actually bills
+         what the description says it does.
+
+         - If the items billed do not correspond to the description, the claim is not supported:
+           set has_business_purpose false, and set is_personal true when the goods are plainly
+           private. A claim described as a headset, on a receipt billing a game controller and
+           a video game, is a personal purchase and not a headset.
+         - Weigh the date and time printed on the document. A taxi ride in the middle of the
+           night, or at the weekend, is not a business trip unless the document or the
+           description gives a work reason that fits that time.
+         - Say what you found in the reasoning: name the items the document actually bills, so a
+           reviewer can see why the claim and the document disagree.
          - is_credit_note: true for a credit note, refund or cancellation.
          - suggested_decision and reasoning: your own reading of the policy below, as one or two
            plain sentences a person can read. It is advisory. The rule engine may override it,
