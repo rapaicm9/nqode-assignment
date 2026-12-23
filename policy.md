@@ -57,6 +57,21 @@ The ten rules above leave the following cases open. These are my decisions:
 6. **Client meal without a named client.** Rule 1 requires the client's name to be
    stated for the 80 EUR limit to apply. If no client is named, the ordinary 30 EUR
    meal limit applies instead.
+7. **Category `other`.** No rule in section 1 approves an expense in the `other`
+   category, and landing there means the expense did not fit any category the policy
+   covers. Such a claim goes to MANUAL_REVIEW, and the reasoning asks the reviewer to
+   confirm what was bought.
+8. **Documents that mix categories.** The claim's category is the one with the largest
+   line-item total, but each limit is applied to the line items of its own category. A
+   hotel invoice of 140 EUR made up of a 110 EUR room, a 20 EUR dinner and 10 EUR of
+   parking is judged as a 110 EUR room night, a 20 EUR meal and 10 EUR of transport, each
+   against its own limit, rather than as 140 EUR of accommodation. If the line items do not
+   add up to the claimed total, they are not trusted and the whole amount is tested against
+   the dominant category's limit instead.
+9. **The amount we report.** The `amount_eur` column of `results.csv` always repeats the
+   amount claimed in `claims.csv`. Where the document disagrees, the claim goes to
+   MANUAL_REVIEW under interpretation 2 and the reasoning states the document total. The
+   pipeline never silently replaces a figure that a person has been asked to check.
 
 ### Precedence when rules conflict
 
@@ -68,6 +83,7 @@ Applied in this order; the first matching step decides the outcome.
 3. Rejection rules: alcohol, personal expense, no clear business purpose -> REJECTED.
 4. Category limits: meal, client meal, accommodation per night -> REJECTED if over.
    Equipment, software and services over 200 EUR -> MANUAL_REVIEW.
+   Category `other` -> MANUAL_REVIEW.
 5. Otherwise -> APPROVED.
 
 ## 4. Operational fallbacks
